@@ -17,7 +17,13 @@ First installable MVP.
 - CA download HTTP endpoint on port `8089` (`/ca.pem`)
 - Unraid Docker template (`templates/tlsbridge.xml`) and `ca_profile.xml`
 - Docker Compose, smoke test, and GHCR build workflow
-- Client docs for Fedora 14 (no `update-ca-trust`), newer Fedora/RHEL, and Windows XP/7/8/2008/2012
+- Client docs: Windows / Fedora / RHEL matrices — see `docs/COMPATIBILITY.md`
+- `SECURITY.md` and streamlined Unraid install docs aimed at GHCR + template install
+
+### Fixed
+- Unraid template XML: broken `</WebUI>` closing tag (template would not parse)
+- Entrypoint: clean shutdown of Squid and CA HTTP helper on SIGTERM/SIGINT
+- Placeholders updated to `ghcr.io/turajbjt/tlsbridge` / `github.com/turajbjt/tlsbridge`
 
 ### Validated
 - Fedora 44 host: compose + smoke test + curl via proxy

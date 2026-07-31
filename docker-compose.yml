@@ -19,7 +19,6 @@ services:
       ENABLE_CA_HTTP: "true"
       # RFC1918 defaults — devices that do not set a proxy are unaffected.
       ALLOWED_CLIENTS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
-      ENABLE_SSL_BUMP: "true"
       CACHE_SIZE_MB: "0"
       CA_CN: "Unraid TLS Bridge CA"
       TZ: UTC

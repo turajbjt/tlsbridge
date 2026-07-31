@@ -1,98 +1,116 @@
-# Install TLS Bridge on Unraid 7.3.x
+# Install TLS Bridge on Unraid
 
-App version: see root [`VERSION`](./VERSION) (currently **0.1.0**).
+App version: **[0.1.0](../VERSION)** · Image: `ghcr.io/turajbjt/tlsbridge:0.1.0`
 
-## What you install
+## Simplest path (recommended)
 
-| Piece | Purpose |
-|---|---|
-| Docker image `tlsbridge` | Squid ssl_bump + CA HTTP |
-| Template `templates/tlsbridge.xml` | Unraid Docker UI fields |
-| Appdata `/mnt/user/appdata/tlsbridge` | Persistent CA, config, logs |
+Requires a **public** GHCR package (see [Publishing](#publishing-the-image) below).
 
-## Option A — Manual install (recommended until GHCR/CA publish)
+### 1. Install the Unraid template
 
-### 1. Build or load the image on Unraid
-
-**Build on Unraid** (Docker must be able to reach the build context):
+On Unraid (terminal or file manager), copy the template from this repo:
 
 ```bash
-# From a clone of this repo on the Unraid host (or via User Scripts)
-cd /mnt/user/appdata/build/unraid_tlsbridge   # or wherever you cloned
-docker build -t tlsbridge:0.1.0 -t tlsbridge:latest .
+# Example: if you cloned the repo under /mnt/user/appdata/build/tlsbridge
+cp /mnt/user/appdata/build/tlsbridge/templates/tlsbridge.xml \
+  /boot/config/plugins/dockerMan/templates-user/my-tlsbridge.xml
 ```
 
-**Or build on a workstation and transfer:**
+Or download it directly:
 
 ```bash
-# On workstation
-docker build -t tlsbridge:0.1.0 .
-docker save tlsbridge:0.1.0 | gzip > tlsbridge-0.1.0.tar.gz
-
-# Copy to Unraid, then:
-docker load < tlsbridge-0.1.0.tar.gz
-docker tag tlsbridge:0.1.0 tlsbridge:latest
+curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-tlsbridge.xml \
+  https://raw.githubusercontent.com/turajbjt/tlsbridge/main/templates/tlsbridge.xml
 ```
 
-### 2. Install the Unraid template
+### 2. Add the container
 
-1. Copy `templates/tlsbridge.xml` to:
-   `/boot/config/plugins/dockerMan/templates-user/my-tlsbridge.xml`
-2. Edit the file: set `<Repository>` to `tlsbridge:0.1.0` (local) or your GHCR image once published.
-3. In Unraid UI: **Docker → Add Container → Template → tlsbridge** (or “my-tlsbridge”).
-4. Confirm:
-   - Proxy Port host `3128` → container `3128`
-   - CA Download Port host `8089` → container `8089`
-   - Appdata → `/mnt/user/appdata/tlsbridge` → `/config`
-   - Network: `bridge`
-   - Privileged: **off**
-5. Apply / Start.
+1. Unraid UI → **Docker → Add Container**
+2. Select template **tlsbridge** (or **my-tlsbridge**)
+3. Confirm defaults:
+   - Repository: `ghcr.io/turajbjt/tlsbridge:0.1.0`
+   - Proxy Port `3128`, CA Download Port `8089`
+   - Appdata → `/mnt/user/appdata/tlsbridge`
+   - Network: `bridge`, Privileged: **off**
+4. Apply / Start
 
-### 3. Verify on Unraid
+Unraid pulls the image from GHCR automatically.
+
+### 3. Verify
 
 ```bash
 docker logs tlsbridge
-# Should show version line and "Starting Squid"
-
 curl -I http://UNRAID_IP:8089/ca.pem
-# From a client with CA + proxy:
-curl -I --proxy http://UNRAID_IP:3128 --cacert /path/to/ca.pem https://example.com/
 ```
 
-Check installed version inside the container:
+### 4. Clients
 
-```bash
-docker exec tlsbridge cat /etc/tlsbridge/VERSION
-# or
-docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' tlsbridge
-```
-
-### 4. Client setup
-
-See [README.md](./README.md#legacy-client-setup) — especially **Fedora 14** (no `update-ca-trust`).
+See [COMPATIBILITY.md](./COMPATIBILITY.md) and the [README](../README.md#legacy-client-setup).
 
 ### 5. When finished
 
-Stop/disable the container in the Unraid Docker UI so it is not left running as an open LAN proxy.
+**Stop/disable** the container so it is not left as an open LAN proxy.
 
 ---
 
-## Option B — Community Apps (after publish)
+## Alternative — local image (no GHCR)
 
-1. Push image to GHCR as `ghcr.io/<user>/tlsbridge:0.1.0` and `:latest`.
-2. Replace `YOUR_GITHUB_USERNAME` in `templates/tlsbridge.xml` and `ca_profile.xml`.
-3. Submit the public GitHub repo at https://ca.unraid.net/submit/new
-4. Users install from Community Apps → search “TLS Bridge”.
+If the package is not public yet, or you prefer an air-gapped build:
 
-Details: [PACKAGING.md](./PACKAGING.md).
+```bash
+# On Unraid or a workstation
+git clone https://github.com/turajbjt/tlsbridge.git
+cd tlsbridge
+docker build -t tlsbridge:0.1.0 -t tlsbridge:latest .
+
+# If built on a workstation, transfer:
+#   docker save tlsbridge:0.1.0 | gzip > tlsbridge-0.1.0.tar.gz
+#   # copy to Unraid, then:
+#   docker load < tlsbridge-0.1.0.tar.gz
+```
+
+Edit the template `<Repository>` to `tlsbridge:0.1.0`, then Add Container as above.
 
 ---
 
-## Ports and security
+## Alternative — docker run
+
+```bash
+docker run -d --name tlsbridge --restart unless-stopped \
+  -p 3128:3128 -p 8089:8089 \
+  -v /mnt/user/appdata/tlsbridge:/config \
+  -e ALLOWED_CLIENTS="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" \
+  -e TZ=America/New_York \
+  ghcr.io/turajbjt/tlsbridge:0.1.0
+```
+
+---
+
+## Community Apps (after submit)
+
+1. Repo public + GHCR image public + [ca_profile.xml](../ca_profile.xml) present
+2. Submit at https://ca.unraid.net/submit/new
+3. Users install from **Apps → TLS Bridge**
+
+Details: [PACKAGING.md](../PACKAGING.md).
+
+---
+
+## Publishing the image
+
+From a maintainer machine / GitHub:
+
+1. Make **https://github.com/turajbjt/tlsbridge** public
+2. Push to `main` or tag `v0.1.0` (workflow builds and pushes GHCR)
+3. GitHub → Packages → **tlsbridge** → Package settings → **Change visibility → Public**
+
+Until step 3, Unraid cannot pull `ghcr.io/turajbjt/tlsbridge` without a GitHub token.
+
+---
+
+## Ports
 
 | Port | Use | Public internet? |
 |---|---|---|
 | `3128` | HTTP proxy (CONNECT + ssl_bump) | **Never** |
 | `8089` | Download `ca.pem` only | **Never** (LAN OK) |
-
-Installing the Bridge CA only on legacy machines does not change trust on other devices.

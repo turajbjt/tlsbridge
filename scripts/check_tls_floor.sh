@@ -29,4 +29,4 @@ echo "==> OPENSSL_CONF env of squid process"
 docker exec "${NAME}" sh -c 'tr "\0" "\n" < /proc/1/environ | grep OPENSSL_CONF || true'
 
 echo "Legacy TLS floor checks OK (container configured for TLS 1.0 inbound)."
-echo "Validate end-to-end next on Fedora 14 / Windows XP with proxy + Bridge CA."
+echo "Validate end-to-end on a real legacy OS (Fedora 12–17 / XP / etc.) with proxy + Bridge CA."

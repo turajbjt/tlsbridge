@@ -10,7 +10,7 @@ LABEL org.opencontainers.image.title="TLS Bridge" \
       org.opencontainers.image.description="Forward HTTPS proxy (Squid ssl_bump) for legacy TLS 1.0 clients on Unraid" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \
-      org.opencontainers.image.source="https://github.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge"
+      org.opencontainers.image.source="https://github.com/turajbjt/tlsbridge"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -37,7 +37,6 @@ ENV TLSBRIDGE_VERSION=${VERSION} \
     CA_HTTP_PORT=8089 \
     ENABLE_CA_HTTP=true \
     ALLOWED_CLIENTS=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16 \
-    ENABLE_SSL_BUMP=true \
     CACHE_SIZE_MB=0 \
     CA_CN="Unraid TLS Bridge CA" \
     CA_ORG="TLSBridge" \

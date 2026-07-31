@@ -1,7 +1,7 @@
 # TLS Bridge — Architecture Design
 
 **Target platform:** Unraid 7.3.2 via Community Apps (Docker)  
-**Problem:** Legacy OSes (e.g. Fedora 14) speak at most TLS 1.0 (sometimes SSL 3.0 / TLS 1.1). Many archive mirrors and HTTPS sites require TLS 1.2+. These clients cannot complete the handshake.
+**Problem:** Legacy OSes speak at most TLS 1.0 (sometimes TLS 1.1) via stock TLS libraries — e.g. Windows XP / Server 2003 Schannel, stock Vista / Server 2008, unpatched Windows 7 / Server 2008 R2, and Fedora 12–17 (OpenSSL 1.0.0). Many archive mirrors and HTTPS sites require TLS 1.2+. Those clients cannot complete the handshake. See [docs/COMPATIBILITY.md](./docs/COMPATIBILITY.md).
 
 **Goal:** An Unraid-hosted bridge that accepts weak TLS from legacy clients and re-encrypts outbound with modern TLS 1.2/1.3.
 
@@ -54,9 +54,9 @@ Prefer nginx (or Caddy/HAProxy) reverse proxy when:
 ```
  Legacy client                    TLS Bridge (Squid)                 Origin
 ┌──────────────┐   TLS 1.0       ┌──────────────────┐   TLS 1.2+   ┌──────────┐
-│ Fedora 14    │ ──────────────► │ Terminate        │ ───────────► │ mirror / │
-│ OpenSSL 1.0  │   (allow SSL3/  │ (ssl_bump)       │  modern      │ CDN      │
-│ / curl / yum │    TLS1.0/1.1)  │ Re-encrypt out   │  OpenSSL     │          │
+│ Legacy client│ ──────────────► │ Terminate        │ ───────────► │ mirror / │
+│ (TLS ≤ 1.0)  │   (allow TLS1.0/ │ (ssl_bump)       │  modern      │ CDN      │
+│ Win XP, F14… │    TLS1.1)       │ Re-encrypt out   │  OpenSSL     │          │
 └──────────────┘                 └──────────────────┘              └──────────┘
         ▲                                  │
         │     forged cert (SNI-based)      │
@@ -179,15 +179,15 @@ curl --proxy http://unraid.lan:3128 --cacert /path/to/ca.pem https://...
 | Variable | Default | Meaning |
 |---|---|---|
 | `PROXY_PORT` | `3128` | Listen port inside container |
-| `ALLOWED_CLIENTS` | `lan` | CIDR list or preset (`lan` = RFC1918) who may use the proxy |
-| `ENABLE_SSL_BUMP` | `true` | Toggle bump (if false: CONNECT tunnel only — **does not help TLS 1.0 clients**) |
-| `INBOUND_MIN_TLS` | `TLSv1` | Documented; applied via OpenSSL conf |
-| `OUTBOUND_MIN_TLS` | `TLSv1.2` | sslproxy minimum |
+| `ALLOWED_CLIENTS` | RFC1918 CIDRs | Who may use the proxy |
+| `CA_HTTP_PORT` / `ENABLE_CA_HTTP` | `8089` / `true` | CA PEM download |
 | `CA_COUNTRY` / `CA_ORG` / `CA_CN` | `TLSBridge` | CA subject |
 | `REGENERATE_CA` | `false` | Force new CA (breaks existing trust) |
 | `CACHE_SIZE_MB` | `0` | 0 = no disk cache (simpler MVP) |
-| `LOG_LEVEL` | `info` | Squid debug sections mapped simply |
+| `PRESERVE_SQUID_CONF` | `false` | Keep manual squid.conf |
 | `TZ` | `UTC` | Timezone |
+
+Inbound TLS 1.0 is always enabled (OpenSSL legacy conf + Squid `tls-min-version=1.0`). Outbound minimum is TLS 1.2 via `tls_outgoing_options`.
 
 ### Privilege / security posture on Unraid
 
@@ -236,12 +236,12 @@ curl --proxy http://unraid.lan:3128 --cacert /path/to/ca.pem https://...
 - [x] Outbound TLS 1.2+
 - [x] Client IP allowlist (RFC1918 default)
 - [x] Unraid CA template XML + appdata path
-- [x] README: install CA on Fedora 14 / Windows + set proxy
+- [x] README: install CA on legacy Fedora/Windows + set proxy ([docs/COMPATIBILITY.md](./docs/COMPATIBILITY.md))
 - [x] Starter `squid.conf` template
 - [x] Healthcheck (`squidclient mgr:info`)
 - [x] CA HTTP download on port 8089
 - [x] Real-client validation (Fedora 14 curl via proxy — validated 2026-07-31)
-- [ ] Windows XP / 7 / 8 / 2008 / 2012 validation — operator
+- [ ] Windows XP / Server 2003 / Vista / Server 2008 / Win7·2008 R2 validation — operator
 
 ### Nice-to-haves
 

@@ -19,9 +19,11 @@ CA_CN="${CA_CN:-Unraid TLS Bridge CA}"
 CA_ORG="${CA_ORG:-TLSBridge}"
 CA_COUNTRY="${CA_COUNTRY:-US}"
 REGENERATE_CA="${REGENERATE_CA:-false}"
-ENABLE_SSL_BUMP="${ENABLE_SSL_BUMP:-true}"
 CACHE_SIZE_MB="${CACHE_SIZE_MB:-0}"
 PRESERVE_SQUID_CONF="${PRESERVE_SQUID_CONF:-false}"
+
+CA_HTTP_PID=""
+SQUID_PID=""
 
 TLSBRIDGE_VERSION="${TLSBRIDGE_VERSION:-unknown}"
 if [ -f /etc/tlsbridge/VERSION ]; then
@@ -41,6 +43,29 @@ die() {
     echo "tlsbridge ERROR: $*" >&2
     exit 1
 }
+
+cleanup() {
+    if [ -n "${SQUID_PID}" ] && kill -0 "${SQUID_PID}" 2>/dev/null; then
+        log "Stopping Squid (pid ${SQUID_PID})..."
+        squid -f "${SQUID_CONF}" -k shutdown 2>/dev/null || kill "${SQUID_PID}" 2>/dev/null || true
+        wait "${SQUID_PID}" 2>/dev/null || true
+        SQUID_PID=""
+    fi
+    if [ -n "${CA_HTTP_PID}" ] && kill -0 "${CA_HTTP_PID}" 2>/dev/null; then
+        log "Stopping CA HTTP (pid ${CA_HTTP_PID})..."
+        kill "${CA_HTTP_PID}" 2>/dev/null || true
+        wait "${CA_HTTP_PID}" 2>/dev/null || true
+        CA_HTTP_PID=""
+    fi
+}
+
+on_signal() {
+    log "Signal received — shutting down"
+    cleanup
+    exit 0
+}
+
+trap on_signal TERM INT
 
 log "TLS Bridge v${TLSBRIDGE_VERSION} starting"
 
@@ -147,10 +172,6 @@ else
     write_squid_conf
 fi
 
-if [ "${ENABLE_SSL_BUMP}" != "true" ]; then
-    log "WARNING: ENABLE_SSL_BUMP!=true — plain CONNECT will NOT help TLS 1.0 clients"
-fi
-
 export OPENSSL_CONF="${OPENSSL_LEGACY_CONF}"
 squid -f "${SQUID_CONF}" -k parse || die "squid.conf failed validation"
 
@@ -164,4 +185,13 @@ if [ "${ENABLE_CA_HTTP}" = "true" ]; then
 fi
 
 log "Starting Squid on :${PROXY_PORT} (ssl_bump, inbound TLS≥1.0, outbound TLS≥1.2)"
-exec squid -f "${SQUID_CONF}" -NYCd 1
+# Run Squid as a child so we can forward signals and stop the CA HTTP helper.
+squid -f "${SQUID_CONF}" -NYCd 1 &
+SQUID_PID=$!
+set +e
+wait "${SQUID_PID}"
+exit_code=$?
+set -e
+SQUID_PID=""
+cleanup
+exit "${exit_code}"
