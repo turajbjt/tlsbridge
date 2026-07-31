@@ -1,0 +1,18 @@
+# Build / local
+.env
+*.log
+__pycache__/
+.DS_Store
+.smoke-data/
+
+# Runtime / generated (if testing bind-mounts into repo)
+config/ca/
+config/certDB/
+config/logs/
+config/cache/
+config/squid.conf
+
+# Editor
+.idea/
+.vscode/
+*.swp

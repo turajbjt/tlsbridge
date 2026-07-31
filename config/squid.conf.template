@@ -1,0 +1,63 @@
+# =============================================================================
+# TLS Bridge — Squid forward proxy with ssl_bump
+# Generated/seeded by entrypoint from this template. Paths assume /config mount.
+# =============================================================================
+
+pid_filename /config/squid.pid
+cache_effective_user proxy
+cache_effective_group proxy
+
+# ---- Access control (injected by entrypoint from ALLOWED_CLIENTS) ----
+__LOCALNET_ACLS__
+acl localnet src fc00::/7
+acl localnet src fe80::/10
+
+acl SSL_ports port 443
+acl Safe_ports port 80
+acl Safe_ports port 443
+acl Safe_ports port 21
+acl Safe_ports port 1025-65535
+acl CONNECT method CONNECT
+
+http_access deny !Safe_ports
+http_access deny CONNECT !SSL_ports
+http_access allow localhost manager
+http_access deny manager
+http_access allow localnet
+http_access allow localhost
+http_access deny all
+
+# ---- Listener: plain HTTP proxy; HTTPS origins are ssl_bump'd after CONNECT ----
+# Clients set http_proxy=http://bridge:PORT (not https://).
+http_port __PROXY_PORT__ \
+    ssl-bump \
+    generate-host-certificates=on \
+    dynamic_cert_mem_cache_size=20MB \
+    cert=/config/ca/ca.pem \
+    key=/config/ca/ca.key \
+    tls-min-version=1.0 \
+    cipher=DEFAULT:@SECLEVEL=0
+
+sslcrtd_program /usr/lib/squid/security_file_certgen -s /config/certDB -M 20MB
+sslcrtd_children 5
+
+# Peek ClientHello for SNI, then MITM (bump) so inbound can use TLS 1.0.
+acl step1 at_step SslBump1
+ssl_bump peek step1
+ssl_bump bump all
+
+# Outbound to origins: require modern TLS regardless of process OPENSSL_CONF.
+tls_outgoing_options min-version=1.2
+
+# ---- Cache ----
+__CACHE_DIRECTIVES__
+
+coredump_dir /config/cache
+
+# ---- Logging ----
+access_log stdio:/config/logs/access.log
+cache_log /config/logs/cache.log
+cache_store_log none
+
+visible_hostname tlsbridge
+httpd_suppress_version_string on

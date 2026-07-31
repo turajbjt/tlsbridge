@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- CA repository profile for TLS Bridge. Replace YOUR_GITHUB_USERNAME before submission. -->
+<CommunityApplications>
+  <Profile>
+    TLS Bridge (v0.1.0) provides an Unraid Docker forward proxy that helps legacy operating systems (TLS 1.0/1.1 only — e.g. Fedora 14, Windows XP/7/8, Server 2008/2012) reach modern HTTPS endpoints via Squid ssl_bump. Maintainers emphasize LAN-only use, client Bridge CA trust, intentional MITM, and stopping the container when unused. Normal devices are unaffected unless they configure the proxy or install the CA.
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge/main/icon.svg</Icon>
+  <WebPage>https://github.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge</WebPage>
+  <!-- <Forum>https://forums.unraid.net/topic/YOUR_SUPPORT_TOPIC</Forum> -->
+</CommunityApplications>

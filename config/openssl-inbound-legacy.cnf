@@ -1,0 +1,28 @@
+# OpenSSL 3.x system defaults for the Squid process so ssl_bump client
+# handshakes can negotiate TLS 1.0 / 1.1 with legacy OSes (Fedora 14, XP, etc.).
+#
+# Outbound minimum is enforced separately via Squid:
+#   tls_outgoing_options min-version=1.2
+#
+# Usage (entrypoint):
+#   export OPENSSL_CONF=/etc/tlsbridge/openssl-inbound-legacy.cnf
+
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+ssl_conf = ssl_sect
+
+[provider_sect]
+default = default_sect
+
+[default_sect]
+activate = 1
+
+[ssl_sect]
+system_default = system_default_sect
+
+[system_default_sect]
+MinProtocol = TLSv1
+MaxProtocol = TLSv1.3
+CipherString = DEFAULT:@SECLEVEL=0

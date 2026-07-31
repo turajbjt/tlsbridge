@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+  Unraid Docker template for TLS Bridge v0.1.0 (Squid ssl_bump forward proxy).
+  For local Unraid install before GHCR publish: set Repository to tlsbridge:0.1.0
+  After publish: replace YOUR_GITHUB_USERNAME and use ghcr.io/.../tlsbridge:0.1.0
+-->
+<Container version="2">
+  <Name>tlsbridge</Name>
+  <Repository>tlsbridge:0.1.0</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge/issues</Support>
+  <Project>https://github.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge</Project>
+  <Overview>
+    TLS Bridge v0.1.0 — LAN forward HTTPS proxy (Squid ssl_bump) that accepts TLS 1.0/1.1 from legacy clients (Fedora 14, Windows XP/7/8, Server 2008/2012) and re-encrypts outbound with TLS 1.2+. Clients must set an HTTP proxy and trust the Bridge CA. Normal devices are unaffected unless they use the proxy or install the CA. Do not publish port 3128 to the internet. Stop when unused.
+  </Overview>
+  <Category>Network:Proxy Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:8089]/WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge/main/templates/tlsbridge.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/unraid_tlsbridge/main/icon.svg</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Install Bridge CA on legacy clients only (http://UNRAID_IP:8089/ca.pem). Fedora 14: use --cacert or SSL_CERT_FILE (no update-ca-trust). See docs/UNRAID_INSTALL.md.</Requires>
+
+  <Config Name="Proxy Port" Target="3128" Default="3128" Mode="tcp" Description="HTTP proxy port. Clients use http_proxy=http://UNRAID_IP:3128" Type="Port" Display="always" Required="true" Mask="false">3128</Config>
+
+  <Config Name="CA Download Port" Target="8089" Default="8089" Mode="tcp" Description="Plain HTTP download of ca.pem only. Does not proxy traffic. LAN only; do not expose publicly." Type="Port" Display="always" Required="false" Mask="false">8089</Config>
+
+  <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/tlsbridge" Mode="rw" Description="Persists Bridge CA, Squid config, cert DB, logs, and VERSION file." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tlsbridge</Config>
+
+  <Config Name="Allowed Clients" Target="ALLOWED_CLIENTS" Default="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" Mode="" Description="Comma-separated CIDRs allowed to use the proxy (RFC1918 by default). Devices that do not configure this proxy are unaffected." Type="Variable" Display="always" Required="true" Mask="false">10.0.0.0/8,172.16.0.0/12,192.168.0.0/16</Config>
+
+  <Config Name="App Version" Target="TLSBRIDGE_VERSION" Default="0.1.0" Mode="" Description="Informational version string (should match image tag 0.1.0)." Type="Variable" Display="always" Required="false" Mask="false">0.1.0</Config>
+
+  <Config Name="Enable CA HTTP" Target="ENABLE_CA_HTTP" Default="true" Mode="" Description="Serve ca.pem on the CA Download Port." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+
+  <Config Name="Enable SSL Bump" Target="ENABLE_SSL_BUMP" Default="true" Mode="" Description="Must stay true for legacy TLS clients." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
+
+  <Config Name="Cache Size MB" Target="CACHE_SIZE_MB" Default="0" Mode="" Description="Disk cache size. 0 disables cache (recommended)." Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+
+  <Config Name="CA Common Name" Target="CA_CN" Default="Unraid TLS Bridge CA" Mode="" Description="CN used when generating the Bridge CA on first start." Type="Variable" Display="advanced" Required="false" Mask="false">Unraid TLS Bridge CA</Config>
+
+  <Config Name="Regenerate CA" Target="REGENERATE_CA" Default="false" Mode="" Description="Set true once to force a new CA (breaks existing client trust), then set back to false." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+
+  <Config Name="Preserve Squid Conf" Target="PRESERVE_SQUID_CONF" Default="false" Mode="" Description="If true, do not overwrite a manually edited /config/squid.conf on start." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+
+  <Config Name="Timezone" Target="TZ" Default="UTC" Mode="" Description="Container timezone." Type="Variable" Display="advanced" Required="false" Mask="false">UTC</Config>
+</Container>

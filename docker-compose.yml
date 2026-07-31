@@ -1,0 +1,33 @@
+# Local / CI smoke-test compose for TLS Bridge v0.1.0.
+# On Unraid, prefer docs/UNRAID_INSTALL.md and templates/tlsbridge.xml.
+
+services:
+  tlsbridge:
+    build:
+      context: .
+      args:
+        VERSION: "0.1.0"
+    image: tlsbridge:0.1.0
+    container_name: tlsbridge
+    ports:
+      - "3128:3128"
+      - "8089:8089"
+    environment:
+      TLSBRIDGE_VERSION: "0.1.0"
+      PROXY_PORT: "3128"
+      CA_HTTP_PORT: "8089"
+      ENABLE_CA_HTTP: "true"
+      # RFC1918 defaults — devices that do not set a proxy are unaffected.
+      ALLOWED_CLIENTS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      ENABLE_SSL_BUMP: "true"
+      CACHE_SIZE_MB: "0"
+      CA_CN: "Unraid TLS Bridge CA"
+      TZ: UTC
+    volumes:
+      - tlsbridge_config:/config
+    labels:
+      org.opencontainers.image.version: "0.1.0"
+    restart: unless-stopped
+
+volumes:
+  tlsbridge_config:
